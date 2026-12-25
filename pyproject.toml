@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-intelligence-toolkit"
+version = "1.2.1"
+description = "Project Intelligence Toolkit: local-only modular suite for structure indexing and prompt efficiency analysis"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Project Intelligence Toolkit Maintainers" }]
+maintainers = [{ name = "SmokerGreenOG" }]
+keywords = ["knowledge-graph", "code-analysis", "local-first", "security", "prompt-efficiency", "token-optimization"]
+dependencies = []
+
+[project.scripts]
+project-intelligence = "pit_toolkit.cli:main"
+pit = "pit_toolkit.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "bandit>=1.7",
+    "build>=1.0",
+    "pip-audit>=2.7",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

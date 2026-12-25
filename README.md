@@ -1,0 +1,27 @@
+# Sabine Project Indexer
+
+Build a local dependency graph and compact reading guide for a source tree. The Project Intelligence Toolkit CLI supports Python, JavaScript, TypeScript, Markdown and selected text and configuration formats. Requires Python 3.10 or later.
+
+## Quick start
+
+Download the wheel from [Releases](https://github.com/SmokerGreenOG/sabine-project-indexer/releases) and install it in a virtual environment. From a source checkout, use `python -m pip install .` instead.
+
+```sh
+python -m pip install project_intelligence_toolkit-1.2.1-py3-none-any.whl
+project-intelligence doctor
+project-intelligence index . -o psi-out --llm-context
+```
+
+Run the index command again after editing files. Read `psi-out/LLM_CONTEXT.md`, `GRAPH_REPORT.md` and `INCREMENTAL_REPORT.md` in the output directory. Review skipped file counts before interpreting deletions. The incremental report compares scanned files. Graph generation still processes the current tree.
+
+Use `.psiignore` to exclude private or irrelevant paths. Keep generated graphs and reports private. Run [Sabine Context Cache](https://github.com/SmokerGreenOG/sabine-context-cache) after indexing to prepare focused context packs.
+
+## Changes in 1.2.1
+
+* Reuse the digest of the bytes actually parsed for comparisons and cache updates.
+* Replace the local index atomically and refresh the report even on unchanged scans.
+* Keep the original Python import path and the `pit` command available.
+
+## Development
+
+Install pytest and run `python -m pytest`. The project is MIT licensed.
