@@ -18,3 +18,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install . pytest
       - run: python -m pytest -o addopts= -q -rs
+        env:
+          # AppData is protected by the indexer's output policy.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+          TMPDIR: ${{ runner.temp }}
