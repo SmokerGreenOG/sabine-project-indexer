@@ -6,16 +6,24 @@ from pathlib import Path
 from ..security._core import resolve_safe_output_dir, safe_output_path
 
 
-def write_json(graph: dict, out_dir: Path) -> Path:
+def write_json(graph: dict, out_dir: Path, *, files=None) -> Path:
     out_dir = resolve_safe_output_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     target = safe_output_path(out_dir, "graph.json")
-    target.write_text(json.dumps(graph, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    text = json.dumps(graph, ensure_ascii=False, indent=2) + "\n"
+    target.write_text(text, encoding="utf-8")
+    if files is not None:
+        from .reuse import record_graph
+        record_graph(out_dir, text, files)
     return target
 
 
 def read_json(path: str | Path) -> dict:
     data = Path(path).read_text(encoding="utf-8")
+    return parse_json(data)
+
+
+def parse_json(data: str) -> dict:
     parsed = json.loads(data)
     schema = parsed.get("schema", "")
     if schema not in ("project-intelligence-toolkit/v1", "project-structure-indexing-skill/v1"):

@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..indexing.scanner import scan_with_stats, DEFAULT_MAX_FILES, DEFAULT_MAX_TOTAL_BYTES
 from ..indexing.graph import build_graph, inspect_graph
+from ..indexing.reuse import reusable_symbols
 from ..indexing.export_json import write_json as write_graph_json
 from ..indexing.export_markdown import write_report as write_graph_report
 from ..indexing.export_html import write_html
@@ -88,9 +89,10 @@ def run_combined_audit(
         max_files=max_files,
         max_total_bytes=max_total_bytes,
     )
-    graph = build_graph(scan_result.files)
+    reused = reusable_symbols(output, scan_result.files) if use_cache else {}
+    graph = build_graph(scan_result.files, reused=reused)
 
-    graph_path = write_graph_json(graph, output)
+    graph_path = write_graph_json(graph, output, files=scan_result.files if use_cache else None)
     report_path = write_graph_report(graph, output)
     html_path = write_html(graph, output / "graph.html")
 
@@ -227,10 +229,6 @@ def _write_combined_audit_report(
     total_files = len(scan_result.files)
     scanned_bytes = sum(item.size for item in scan_result.files)
     estimated_tokens = scanned_bytes // 4
-
-    # Estimate token savings from targeted reading — honest claims
-    savings_low = int(estimated_tokens * 0.3)
-    savings_high = int(estimated_tokens * 0.7)
 
     lines = [
         "# Project Intelligence Toolkit — Combined Audit Report",
@@ -375,9 +373,7 @@ def _write_combined_audit_report(
             "## Estimated Token-Saving Range",
             "",
             f"- If all {total_files} files were read naively: ~{estimated_tokens:,} estimated tokens",
-            f"- With targeted reading (index-first): estimated {savings_low:,} to {savings_high:,} fewer tokens",
-            "- Estimated saving: 30–70% when used with index-first workflow",
-            "  (actual savings depend on task and project structure — this is a directional estimate)",
+            "- No saving range is available without a measured reading workload.",
             "",
             "> **Note:** Token counts are estimates (1 token ≈ 4 characters).",
             "> Actual savings depend on the specific task and which files are needed.",
@@ -389,7 +385,6 @@ def _write_combined_audit_report(
             "- ✅ Symlinks not followed",
             "- ✅ Binary/large files skipped",
             "- ✅ Output constrained to the selected output directory",
-            "- ✅ Signed by maintainer (RSA/SHA-256) for provenance tracking",
             "",
             "## Scan Limits Applied",
             "",

@@ -8,7 +8,7 @@ from .scanner import ScannedFile
 from .scoring import score_importance, label_for_score
 
 
-def build_graph(files: list[ScannedFile]) -> dict:
+def build_graph(files: list[ScannedFile], *, reused: dict | None = None) -> dict:
     nodes: dict[str, dict] = {}
     edges: list[dict] = []
 
@@ -25,7 +25,10 @@ def build_graph(files: list[ScannedFile]) -> dict:
             "importance": round(importance, 1),
             "importance_label": label_for_score(importance),
         }
-        parsed_nodes, parsed_edges = parse_symbols(file)
+        if reused and file.relative_path in reused:
+            parsed_nodes, parsed_edges = reused[file.relative_path]
+        else:
+            parsed_nodes, parsed_edges = parse_symbols(file)
         for node in parsed_nodes:
             nodes[node["id"]] = node
         edges.extend(parsed_edges)

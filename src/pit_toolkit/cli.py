@@ -20,6 +20,7 @@ from .indexing.scanner import (
     scan_with_stats,
 )
 from .indexing.graph import build_graph, inspect_graph
+from .indexing.reuse import reusable_symbols
 from .indexing.export_json import write_json, read_json
 from .indexing.export_markdown import write_report
 from .indexing.export_html import write_html
@@ -175,8 +176,12 @@ def _cmd_index(args: argparse.Namespace) -> int:
         max_files=args.max_files,
         max_total_bytes=args.max_bytes,
     )
-    graph = build_graph(result.files)
-    graph_path = write_json(graph, out_dir)
+    use_cache = not getattr(args, "no_cache", False)
+    cache = CachedIndex.load(out_dir) if use_cache else None
+    reused = reusable_symbols(out_dir, result.files) if use_cache else {}
+    graph = build_graph(result.files, reused=reused)
+    print(f"reused symbol parses: {len(reused)}/{len(result.files)}")
+    graph_path = write_json(graph, out_dir, files=result.files if use_cache else None)
     report_path = write_report(graph, out_dir)
     html_path = write_html(graph, out_dir / "graph.html")
 
@@ -191,8 +196,7 @@ def _cmd_index(args: argparse.Namespace) -> int:
         print(f"wrote LLM context: {llm_path}")
 
     # Incremental cache (stored inside the output directory)
-    if not getattr(args, "no_cache", False):
-        cache = CachedIndex.load(out_dir)
+    if cache is not None:
         # Diff BEFORE updating to detect what changed
         diff = cache.diff(result.files)
         cache.update_from_scan(result.files)
