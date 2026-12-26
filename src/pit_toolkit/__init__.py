@@ -1,5 +1,5 @@
 """Project Intelligence Toolkit: local-only modular suite for structure indexing and prompt efficiency analysis."""
 
-__version__ = "1.2.2"
+__version__ = "1.2.3"
 __project_name__ = "Project Intelligence Toolkit"
 __maintainer__ = "SmokerGreenOG"

@@ -7,7 +7,7 @@ Build a local dependency graph and compact reading guide for a source tree. The 
 Download the wheel from [Releases](https://github.com/SmokerGreenOG/sabine-project-indexer/releases) and install it in a virtual environment. From a source checkout, use `python -m pip install .` instead.
 
 ```sh
-python -m pip install project_intelligence_toolkit-1.2.2-py3-none-any.whl
+python -m pip install project_intelligence_toolkit-1.2.3-py3-none-any.whl
 project-intelligence doctor
 project-intelligence index . -o psi-out --llm-context
 ```
@@ -15,6 +15,11 @@ project-intelligence index . -o psi-out --llm-context
 Run the index command again after editing files. Read `psi-out/LLM_CONTEXT.md`, `GRAPH_REPORT.md` and `INCREMENTAL_REPORT.md` in the output directory. Review skipped file counts before interpreting deletions. The incremental report compares scanned files. The scanner still reads and hashes every eligible file.
 
 Use `.psiignore` to exclude private or irrelevant paths. Keep generated graphs and reports private. Run [Sabine Context Cache](https://github.com/SmokerGreenOG/sabine-context-cache) after indexing to prepare focused context packs.
+
+## Changes in 1.2.3
+
+* Resolve each input path against the canonical scan root. File identity checks and hashing remain enabled.
+* Skip expression subtrees when collecting Python definitions and imports. The walk keeps statement order, including exception handlers and match cases.
 
 ## Changes in 1.2.2
 

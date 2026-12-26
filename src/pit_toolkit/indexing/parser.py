@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections import deque
 
 from .scanner import ScannedFile
 
@@ -33,7 +34,13 @@ def _parse_python(file: ScannedFile) -> tuple[list[dict], list[dict]]:
         return nodes, edges
 
     file_id = file_node_id(file.relative_path)
-    for item in ast.walk(tree):
+    # Match ast.walk breadth-first order. Python expressions cannot contain
+    # a def, class or import statement. Keep handlers and match cases.
+    pending = deque([tree])
+    while pending:
+        item = pending.popleft()
+        pending.extend(child for child in ast.iter_child_nodes(item)
+                       if not isinstance(child, ast.expr))
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             kind = "class" if isinstance(item, ast.ClassDef) else "function"
             node_id = f"{file_id}:{kind}:{item.name}:{getattr(item, 'lineno', 0)}"

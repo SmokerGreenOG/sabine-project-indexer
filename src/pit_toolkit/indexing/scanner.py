@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..security._core import MAX_FILE_BYTES, ensure_inside_root, read_text_limited, resolve_root
+from ..security._core import MAX_FILE_BYTES, read_text_limited, resolve_root
 
 ALLOWED_EXTENSIONS = {
     ".py",
@@ -187,7 +187,9 @@ def scan_with_stats(
                 stats["skipped_symlink"] += 1
                 continue
             try:
-                resolved = ensure_inside_root(path, root, "input file")
+                # resolve_root already canonicalized the root for this scan.
+                resolved = path.resolve(strict=True)
+                resolved.relative_to(root)
                 info = resolved.stat()
                 size = info.st_size
             except (OSError, ValueError):
