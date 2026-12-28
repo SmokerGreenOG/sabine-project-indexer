@@ -1,17 +1,25 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
 
 from ..security._core import resolve_safe_output_dir, safe_output_path
 
 
-def write_json(graph: dict, out_dir: Path, *, files=None) -> Path:
+def write_json(graph: dict, out_dir: Path, *, files=None, compact=False) -> Path:
     out_dir = resolve_safe_output_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     target = safe_output_path(out_dir, "graph.json")
-    text = json.dumps(graph, ensure_ascii=False, indent=2) + "\n"
-    target.write_text(text, encoding="utf-8")
+    text = json.dumps(graph, ensure_ascii=False, indent=None if compact else 2) + "\n"
+    fd, tmp = tempfile.mkstemp(dir=out_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf8") as handle:
+            handle.write(text)
+        os.replace(tmp, target)
+    finally:
+        Path(tmp).unlink(missing_ok=True)
     if files is not None:
         from .reuse import record_graph
         record_graph(out_dir, text, files)

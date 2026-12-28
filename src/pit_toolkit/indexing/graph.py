@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime, timezone
 
+from .local_refs import dependencies, extra_symbols
 from .parser import file_node_id, parse_symbols
 from .scanner import ScannedFile
 from .scoring import score_importance, label_for_score
@@ -12,6 +13,7 @@ def build_graph(files: list[ScannedFile], *, reused: dict | None = None) -> dict
     nodes: dict[str, dict] = {}
     edges: list[dict] = []
 
+    references = {}
     for file in files:
         node_id = file_node_id(file.relative_path)
         importance = score_importance(file.relative_path, file.size)
@@ -26,13 +28,24 @@ def build_graph(files: list[ScannedFile], *, reused: dict | None = None) -> dict
             "importance_label": label_for_score(importance),
         }
         if reused and file.relative_path in reused:
-            parsed_nodes, parsed_edges = reused[file.relative_path]
+            parsed_nodes, parsed_edges, refs = reused[file.relative_path]
         else:
             parsed_nodes, parsed_edges = parse_symbols(file)
+            refs = getattr(parsed_edges, "references", [])
+            if file.extension not in {".py", ".md", ".rst", ".txt"}:
+                more_nodes, more_edges = extra_symbols(file, refs)
+                parsed_nodes.extend(more_nodes)
+                parsed_edges.extend(more_edges)
+        references[file.relative_path] = refs
+        if refs:
+            nodes[node_id]["references"] = refs
+        if file.sha256:
+            nodes[node_id]["sha256"] = file.sha256
         for node in parsed_nodes:
             nodes[node["id"]] = node
         edges.extend(parsed_edges)
 
+    edges.extend(dependencies(references))
     return {
         "schema": "project-intelligence-toolkit/v1",
         "generated_at": datetime.now(timezone.utc).isoformat(),

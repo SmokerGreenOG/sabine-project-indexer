@@ -45,18 +45,17 @@ def write_llm_context(
 
     # Top connected (import relationships)
     incoming: dict[str, int] = {}
-    outgoing: dict[str, int] = {}
     for e in edges:
-        s = e.get("source", "")
+        if e.get("relation") not in {"imports", "depends_on"}:
+            continue
         t = e.get("target", "")
-        outgoing[s] = outgoing.get(s, 0) + 1
         incoming[t] = incoming.get(t, 0) + 1
 
     # Find file nodes that are heavily imported
     import_scores: list[tuple[int, str]] = []
     for fn in file_nodes:
         fid = fn["id"]
-        score = incoming.get(fid, 0) + outgoing.get(fid, 0)
+        score = incoming.get(fid, 0)
         if score > 0:
             import_scores.append((score, fn.get("label", "")))
     import_scores.sort(reverse=True)

@@ -60,6 +60,7 @@ def _parser() -> argparse.ArgumentParser:
 
     # ---- index ----
     index_p = sub.add_parser("index", help="index project structure and build graph")
+    index_p.add_argument("--extended", action="store_true", help="Include Lua, C/C++, Rust, SQL, XML, HTML and CSS")
     index_p.add_argument("path", nargs="?", default=".", help="project path (default: .)")
     index_p.add_argument(
         "--out", "-o", default="psi-out", help="output directory (default: psi-out)"
@@ -170,18 +171,32 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _cmd_index(args: argparse.Namespace) -> int:
+    return index_project(args)
+
+
+def index_project(args: argparse.Namespace, *, snapshot=None, on_graph=None) -> int:
+    """Optionally pass validated per-run digests and the graph to a local consumer."""
     out_dir = resolve_safe_output_dir(args.out)
     result = scan_with_stats(
         args.path,
+        extended=getattr(args, "extended", False), snapshot=snapshot,
         max_files=args.max_files,
         max_total_bytes=args.max_bytes,
     )
     use_cache = not getattr(args, "no_cache", False)
     cache = CachedIndex.load(out_dir) if use_cache else None
-    reused = reusable_symbols(out_dir, result.files) if use_cache else {}
-    graph = build_graph(result.files, reused=reused)
+    unchanged = []
+    reused = reusable_symbols(out_dir, result.files, unchanged=unchanged) if use_cache else {}
+    graph = unchanged[0] if unchanged else build_graph(result.files, reused=reused)
     print(f"reused symbol parses: {len(reused)}/{len(result.files)}")
-    graph_path = write_json(graph, out_dir, files=result.files if use_cache else None)
+    if unchanged:
+        graph_path = out_dir / "graph.json"
+        print("reused verified graph")
+    else:
+        graph_path = write_json(graph, out_dir, files=result.files if use_cache else None,
+                                compact=on_graph is not None)
+    if on_graph is not None:
+        on_graph(graph)
     report_path = write_report(graph, out_dir)
     html_path = write_html(graph, out_dir / "graph.html")
 

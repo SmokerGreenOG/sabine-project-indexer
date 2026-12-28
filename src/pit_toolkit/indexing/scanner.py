@@ -8,6 +8,8 @@ from pathlib import Path
 
 from ..security._core import MAX_FILE_BYTES, read_text_limited, resolve_root
 
+EXTENDED = {".lua", ".cpp", ".cc", ".hpp", ".h", ".c", ".rs", ".sql", ".xml", ".html", ".css"}
+
 ALLOWED_EXTENSIONS = {
     ".py",
     ".js",
@@ -127,8 +129,11 @@ def scan_with_stats(
     max_file_bytes: int = MAX_FILE_BYTES,
     max_files: int = DEFAULT_MAX_FILES,
     max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
+    extended: bool = False,
+    snapshot: dict | None = None,
 ) -> ScanResult:
     root = resolve_root(root_path)
+    extensions = ALLOWED_EXTENSIONS | EXTENDED if extended else ALLOWED_EXTENSIONS
     patterns = _load_ignore_patterns(root)
     files: list[ScannedFile] = []
     total_bytes: int = 0
@@ -180,7 +185,7 @@ def scan_with_stats(
             if _ignored(relative, patterns):
                 stats["skipped_ignored"] += 1
                 continue
-            if path.suffix.lower() not in ALLOWED_EXTENSIONS:
+            if path.suffix.lower() not in extensions:
                 stats["skipped_unsupported_extension"] += 1
                 continue
             if path.is_symlink():
@@ -232,6 +237,8 @@ def scan_with_stats(
                     mtime=info.st_mtime,
                 )
             )
+            if snapshot is not None and info.st_nlink == 1 and resolved == path:
+                snapshot[relative] = (info, b"\x00" in data[:1024], files[-1].sha256)
             total_bytes += size
 
     return ScanResult(files=sorted(files, key=lambda item: item.relative_path), stats=stats)

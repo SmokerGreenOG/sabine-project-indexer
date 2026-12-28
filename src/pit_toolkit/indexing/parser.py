@@ -15,6 +15,13 @@ _JS_FUNCTION_RE = re.compile(
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
 
 
+class _ImportEdges(list):
+    """Keep local resolution hints alongside the original public edge list."""
+    def __init__(self):
+        super().__init__()
+        self.references = []
+
+
 def parse_symbols(file: ScannedFile) -> tuple[list[dict], list[dict]]:
     if file.extension == ".py":
         return _parse_python(file)
@@ -27,7 +34,8 @@ def parse_symbols(file: ScannedFile) -> tuple[list[dict], list[dict]]:
 
 def _parse_python(file: ScannedFile) -> tuple[list[dict], list[dict]]:
     nodes: list[dict] = []
-    edges: list[dict] = []
+    edges = _ImportEdges()
+    refs = edges.references
     try:
         tree = ast.parse(file.text, filename=file.relative_path)
     except SyntaxError:
@@ -41,6 +49,16 @@ def _parse_python(file: ScannedFile) -> tuple[list[dict], list[dict]]:
         item = pending.popleft()
         pending.extend(child for child in ast.iter_child_nodes(item)
                        if not isinstance(child, ast.expr))
+        if isinstance(item, ast.Import):
+            refs.extend(("py", a.name) for a in item.names)
+        elif isinstance(item, ast.ImportFrom):
+            kind = "relative" if item.level else "py"
+            module = "." * item.level + (item.module or "")
+            if item.module:
+                refs.append((kind, module))
+            for alias in item.names:
+                if alias.name != "*":
+                    refs.append((kind, module + ("." if item.module else "") + alias.name))
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             kind = "class" if isinstance(item, ast.ClassDef) else "function"
             node_id = f"{file_id}:{kind}:{item.name}:{getattr(item, 'lineno', 0)}"

@@ -7,7 +7,7 @@ Build a local dependency graph and compact reading guide for a source tree. The 
 Download the wheel from [Releases](https://github.com/SmokerGreenOG/sabine-project-indexer/releases) and install it in a virtual environment. From a source checkout, use `python -m pip install .` instead.
 
 ```sh
-python -m pip install project_intelligence_toolkit-1.2.3-py3-none-any.whl
+python -m pip install project_intelligence_toolkit-1.3.0-py3-none-any.whl
 project-intelligence doctor
 project-intelligence index . -o psi-out --llm-context
 ```
@@ -15,6 +15,14 @@ project-intelligence index . -o psi-out --llm-context
 Run the index command again after editing files. Read `psi-out/LLM_CONTEXT.md`, `GRAPH_REPORT.md` and `INCREMENTAL_REPORT.md` in the output directory. Review skipped file counts before interpreting deletions. The incremental report compares scanned files. The scanner still reads and hashes every eligible file.
 
 Use `.psiignore` to exclude private or irrelevant paths. Keep generated graphs and reports private. Run [Sabine Context Cache](https://github.com/SmokerGreenOG/sabine-context-cache) after indexing to prepare focused context packs.
+
+## Changes in 1.3.0
+
+* Indexing keeps external imports and symbol declarations. Local file references add separate `depends_on` edges. File nodes carry SHA-256 digests and static resolution hints. A previous graph is disposable and will be regenerated when the parser version changes.
+* An unchanged scan can reuse the complete graph after validating its signature and every input digest. Its generation time remains the time of the last graph change. Changes in file membership trigger local resolution again, including for unchanged importers. JSON replacement is atomic.
+* Use `project-intelligence index . --extended` for additional Lua, C/C++, Rust, SQL, XML, HTML and CSS files. This expands the input set. Review ignore rules first. For large trees check the file and byte limits.
+* Python uses the AST. Other language hints are heuristic and may include false positives. Recognized examples include literal FiveM events and manifests, quoted C++ includes, Rust modules, relative JS/TS imports, SQL table names and named XML/JSON entries. Dynamic imports, compiler aliases, binary Unreal Blueprint assets and runtime call paths need independent checks. The index never evaluates project code.
+* The imported-files overview counts incoming local dependencies. The full graph and reports retain symbol containment and external edges.
 
 ## Changes in 1.2.3
 
