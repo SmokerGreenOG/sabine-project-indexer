@@ -1,5 +1,19 @@
 # Sabine Project Indexer
 
+Map imports and find which files depend on a helper.
+
+**First run** · Python 3.10+. From the source checkout in an activated environment run `python -m pip install .`. Then use the commands below in the [sample shop](https://github.com/SmokerGreenOG/SmokerGreenOG/blob/main/docs/WALKTHROUGH.md) or a fresh copy of a project you trust. PowerShell and POSIX shells use the same commands.
+
+```sh
+project-intelligence index . -o psi-out --llm-context
+```
+
+In the shop, graph.json contains a `depends_on` edge from `file:main.py` to `file:prices.py`. Confirm it in the import statement. Dynamic imports may be missed.
+
+Keep local reports and caches private. To report a problem, include your OS, tool version and a sanitized reproducer. Run the linked example after changing the integration. See [LICENSE](LICENSE) for terms.
+
+[Choose a tool](https://github.com/SmokerGreenOG/SmokerGreenOG/blob/main/docs/ECOSYSTEM.md) · [Run the four-file example](https://github.com/SmokerGreenOG/SmokerGreenOG/blob/main/docs/WALKTHROUGH.md)
+
 Build a local dependency graph and compact reading guide for a source tree. The Project Intelligence Toolkit CLI supports Python, JavaScript, TypeScript, Markdown and selected text and configuration formats. Requires Python 3.10 or later.
 
 ## Quick start
